@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍚 점심 룰렛 · 사다리타기</title>
+    <meta name="description" content="사무실 점심 룰렛 + 사다리타기. 메뉴 정하고 당번·내기 뽑기.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍚</text></svg>">
+    <style>
+        :root {
+            --bg:#0d1117; --bg-elev:#161b22; --bg-hover:#1c2230; --border:#30363d;
+            --text:#e6edf3; --text-dim:#8b949e; --accent:#3fb950; --accent2:#2f81f7;
+            --accent-soft:rgba(63,185,80,.15); --radius:14px; --shadow:0 4px 16px rgba(0,0,0,.35);
+        }
+        @media (prefers-color-scheme: light){
+            :root{ --bg:#f6f8fa; --bg-elev:#fff; --bg-hover:#f0f3f6; --border:#d0d7de;
+                --text:#1f2328; --text-dim:#636c76; --accent:#1a7f37; --accent2:#0969da;
+                --accent-soft:rgba(26,127,55,.1); --shadow:0 4px 16px rgba(0,0,0,.1); }
+        }
+        *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+        body{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+            background:var(--bg); color:var(--text); line-height:1.55; min-height:100vh; -webkit-font-smoothing:antialiased; }
+        .wrap{ max-width:760px; margin:0 auto; padding:28px 16px 70px; }
+        .home-link{ color:var(--text-dim); text-decoration:none; font-size:.85rem; }
+        .home-link:hover{ color:var(--accent); }
+        h1{ font-size:clamp(1.5rem,5vw,2.1rem); margin-top:8px; letter-spacing:-.02em; }
+        .sub{ color:var(--text-dim); margin-top:6px; font-size:.92rem; }
+        .tabs{ display:flex; gap:8px; margin:22px 0; border-bottom:1px solid var(--border); }
+        .tab{ padding:10px 18px; font-size:.95rem; font-weight:600; cursor:pointer; color:var(--text-dim);
+            background:none; border:none; border-bottom:2px solid transparent; margin-bottom:-1px; }
+        .tab.active{ color:var(--accent); border-color:var(--accent); }
+        .panel{ display:none; } .panel.active{ display:block; animation:fade .25s ease; }
+        @keyframes fade{ from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+        .field{ margin:12px 0; }
+        .field label{ display:block; font-size:.85rem; color:var(--text-dim); margin-bottom:6px; }
+        textarea, input[type=text]{ width:100%; padding:10px 12px; font-size:1rem; color:var(--text);
+            background:var(--bg-elev); border:1px solid var(--border); border-radius:10px; outline:none; font-family:inherit; }
+        textarea:focus, input:focus{ border-color:var(--accent); }
+        textarea{ resize:vertical; min-height:110px; }
+        .row{ display:flex; gap:10px; } .row>*{ flex:1; }
+        .btn{ padding:12px 18px; font-size:1rem; font-weight:700; border-radius:10px; cursor:pointer;
+            border:1px solid var(--border); background:var(--bg-elev); color:var(--text); transition:opacity .15s,background .15s; }
+        .btn.primary{ background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#fff; border:none; }
+        .btn.primary:hover{ opacity:.9; } .btn.ghost:hover{ background:var(--bg-hover); }
+        .btn-row{ display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; } .btn-row .btn{ flex:1; min-width:110px; }
+        .result{ margin-top:18px; padding:18px; border-radius:12px; background:var(--bg-elev); border:1px solid var(--border); text-align:center; }
+        .pick-big{ font-size:1.8rem; font-weight:800; color:var(--accent); }
+        /* roulette */
+        .wheel-wrap{ position:relative; width:280px; height:280px; margin:14px auto; }
+        .wheel{ width:100%; height:100%; border-radius:50%; transition:transform 4s cubic-bezier(.17,.67,.16,.99); border:4px solid var(--border); }
+        .pointer{ position:absolute; top:-8px; left:50%; transform:translateX(-50%); font-size:1.8rem; z-index:2; }
+        /* ladder */
+        #ladder-svg{ width:100%; height:auto; background:var(--bg-elev); border:1px solid var(--border); border-radius:12px; margin-top:8px; }
+        .ladder-line{ stroke:var(--border); stroke-width:3; stroke-linecap:round; }
+        .ladder-path{ fill:none; stroke:var(--accent2); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+        .lad-top text, .lad-bot text{ fill:var(--text); font-size:13px; font-weight:700; text-anchor:middle; }
+        .lad-start{ cursor:pointer; }
+        .lad-start rect{ fill:var(--bg-hover); stroke:var(--border); rx:6; }
+        .lad-start:hover rect{ stroke:var(--accent); }
+        .hint{ color:var(--text-dim); font-size:.82rem; margin-top:8px; }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <a class="home-link" href="https://naryeo628.github.io/">← 허브</a>
+        <h1>🍚 점심 룰렛 · 🪜 사다리타기</h1>
+        <p class="sub">메뉴 정하고, 당번·내기 뽑고. 사무실 필수템.</p>
+
+        <div class="tabs">
+            <button class="tab active" data-panel="roulette">🍚 점심 룰렛</button>
+            <button class="tab" data-panel="ladder">🪜 사다리타기</button>
+        </div>
+
+        <!-- 룰렛 -->
+        <section id="roulette" class="panel active">
+            <div class="field">
+                <label>후보 (한 줄에 하나)</label>
+                <textarea id="rl-in" placeholder="국밥\n김치찌개\n돈까스\n초밥\n쌀국수\n버거"></textarea>
+            </div>
+            <div class="btn-row">
+                <button class="btn ghost" onclick="buildWheel()">룰렛 만들기</button>
+                <button class="btn ghost" onclick="saveList()">목록 저장</button>
+            </div>
+            <div id="rl-stage"></div>
+        </section>
+
+        <!-- 사다리 -->
+        <section id="ladder" class="panel">
+            <div class="row">
+                <div class="field"><label>참가자 (한 줄에 하나)</label>
+                    <textarea id="ld-names" placeholder="철수\n영희\n민수\n지은"></textarea></div>
+                <div class="field"><label>결과 (한 줄에 하나, 같은 개수)</label>
+                    <textarea id="ld-results" placeholder="당첨\n꽝\n꽝\n커피쏘기"></textarea></div>
+            </div>
+            <div class="btn-row">
+                <button class="btn primary" onclick="buildLadder()">사다리 만들기 🪜</button>
+                <button class="btn ghost" onclick="revealAll()">전체 결과</button>
+            </div>
+            <p class="hint">사다리 생성 후 위쪽 이름을 누르면 경로를 따라갑니다.</p>
+            <div id="ld-stage"></div>
+        </section>
+    </div>
+
+    <script>
+    function parseLines(s){ return s.split(/\n+/).map(x=>x.trim()).filter(Boolean); }
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+    function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+    // ── 룰렛 ──
+    const RL_KEY = "lunch-roulette-v1";
+    window.addEventListener("DOMContentLoaded", () => {
+        const saved = localStorage.getItem(RL_KEY);
+        if (saved) document.getElementById("rl-in").value = saved;
+    });
+    function saveList(){ localStorage.setItem(RL_KEY, document.getElementById("rl-in").value); flash("저장됨 ✓"); }
+    function flash(msg){ const s=document.getElementById("rl-stage"); const o=s.innerHTML;
+        s.insertAdjacentHTML("afterbegin",`<div class="result" id="flash">${msg}</div>`);
+        setTimeout(()=>{ const f=document.getElementById("flash"); if(f) f.remove(); },1200); }
+    let rlItems=[], rlAngle=0;
+    function buildWheel(){
+        rlItems = parseLines(document.getElementById("rl-in").value);
+        if (rlItems.length<2){ document.getElementById("rl-stage").innerHTML="<div class='result' style='color:#f85149'>2개 이상 입력</div>"; return; }
+        const colors=["#3fb950","#2f81f7","#a371f7","#f0a020","#f85149","#db61a2","#1abc9c","#e67e22"];
+        const n=rlItems.length, seg=360/n;
+        const grad=rlItems.map((_,i)=>`${colors[i%colors.length]} ${i*seg}deg ${(i+1)*seg}deg`).join(",");
+        const labels=rlItems.map((it,i)=>{ const a=i*seg+seg/2;
+            return `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${a}deg) translateY(-100px) rotate(${-a}deg);font-size:.78rem;font-weight:700;color:#fff;max-width:80px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.5)">${esc(it)}</div>`; }).join("");
+        document.getElementById("rl-stage").innerHTML=`
+            <div class="wheel-wrap"><div class="pointer">🔻</div>
+            <div class="wheel" id="rl-wheel" style="background:conic-gradient(${grad})">${labels}</div></div>
+            <div class="btn-row"><button class="btn primary" onclick="spinWheel()">돌리기 🍚</button></div>
+            <div class="result" id="rl-res">버튼을 눌러 돌리세요</div>`;
+        rlAngle=0;
+    }
+    function spinWheel(){
+        const n=rlItems.length, seg=360/n, win=Math.floor(Math.random()*n), spins=5+Math.floor(Math.random()*3);
+        rlAngle=spins*360+(360-(win*seg+seg/2));
+        document.getElementById("rl-wheel").style.transform=`rotate(${rlAngle}deg)`;
+        const res=document.getElementById("rl-res"); res.textContent="두구두구…";
+        setTimeout(()=>{ res.innerHTML=`<div class="pick-big">🍽️ ${esc(rlItems[win])}</div>`; },4100);
+    }
+
+    // ── 사다리타기 ──
+    let ladN=0, rungs=[], results=[], names=[];
+    const COLW=70, ROWH=34, ROWS=12, PADX=40, TOP=44, BOT=40;
+    function buildLadder(){
+        names = parseLines(document.getElementById("ld-names").value);
+        results = parseLines(document.getElementById("ld-results").value);
+        if (names.length<2){ alert("참가자 2명 이상"); return; }
+        if (results.length !== names.length){ alert("결과 개수를 참가자 수와 같게 맞춰주세요"); return; }
+        ladN = names.length;
+        results = shuffle([...results]);
+        // 랜덤 가로줄 (같은 row에서 인접 중복 금지)
+        rungs = [];
+        for (let r=0; r<ROWS; r++){
+            for (let c=0; c<ladN-1; c++){
+                if (Math.random()<0.45 && !(rungs.some(g=>g.r===r && g.c===c-1))) rungs.push({r,c});
+            }
+        }
+        drawLadder(null);
+    }
+    function drawLadder(pathCol){
+        const W = PADX*2 + (ladN-1)*COLW, H = TOP + ROWS*ROWH + BOT;
+        const x = c => PADX + c*COLW;
+        let svg = `<svg id="ladder-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+        // 세로줄
+        for (let c=0;c<ladN;c++) svg += `<line class="ladder-line" x1="${x(c)}" y1="${TOP}" x2="${x(c)}" y2="${TOP+ROWS*ROWH}"/>`;
+        // 가로줄
+        rungs.forEach(g=>{ const yy=TOP+(g.r+0.5)*ROWH; svg += `<line class="ladder-line" x1="${x(g.c)}" y1="${yy}" x2="${x(g.c+1)}" y2="${yy}"/>`; });
+        // 상단 이름 (클릭)
+        svg += `<g class="lad-top">`;
+        for (let c=0;c<ladN;c++){
+            svg += `<g class="lad-start" onclick="trace(${c})"><rect x="${x(c)-30}" y="6" width="60" height="26" rx="6"/><text x="${x(c)}" y="23">${esc(names[c])}</text></g>`;
+        }
+        svg += `</g>`;
+        // 하단 결과
+        svg += `<g class="lad-bot">`;
+        for (let c=0;c<ladN;c++){
+            const hl = pathCol!=null && endCol(pathCol)===c;
+            svg += `<text x="${x(c)}" y="${TOP+ROWS*ROWH+24}" style="fill:${hl?'var(--accent)':'var(--text)'}">${esc(results[c])}</text>`;
+        }
+        svg += `</g>`;
+        // 경로
+        if (pathCol!=null){
+            const pts = pathPoints(pathCol);
+            svg += `<polyline class="ladder-path" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+        }
+        svg += `</svg>`;
+        document.getElementById("ld-stage").innerHTML = svg +
+            (pathCol!=null ? `<div class="result"><span class="pick-big">${esc(names[pathCol])} → ${esc(results[endCol(pathCol)])}</span></div>` : "");
+    }
+    function stepPath(startCol){
+        // returns array of {r, col} positions row by row + end
+        let col = startCol; const path=[{r:-1,col}];
+        for (let r=0;r<ROWS;r++){
+            if (rungs.some(g=>g.r===r && g.c===col-1)) col=col-1;
+            else if (rungs.some(g=>g.r===r && g.c===col)) col=col+1;
+            path.push({r,col});
+        }
+        return path;
+    }
+    function endCol(startCol){ const p=stepPath(startCol); return p[p.length-1].col; }
+    function pathPoints(startCol){
+        const x = c => PADX + c*COLW;
+        const pts=[]; let col=startCol;
+        pts.push([x(col),TOP]);
+        for (let r=0;r<ROWS;r++){
+            const yMid=TOP+(r+0.5)*ROWH;
+            if (rungs.some(g=>g.r===r && g.c===col-1)){ pts.push([x(col),yMid]); col=col-1; pts.push([x(col),yMid]); }
+            else if (rungs.some(g=>g.r===r && g.c===col)){ pts.push([x(col),yMid]); col=col+1; pts.push([x(col),yMid]); }
+        }
+        pts.push([x(col),TOP+ROWS*ROWH]);
+        return pts;
+    }
+    function trace(col){ drawLadder(col); }
+    function revealAll(){
+        if (!ladN){ alert("먼저 사다리를 만드세요"); return; }
+        const lines = names.map((nm,c)=>`${esc(nm)} → ${esc(results[endCol(c)])}`);
+        document.getElementById("ld-stage").insertAdjacentHTML("beforeend",
+            `<div class="result" style="text-align:left">${lines.join("<br>")}</div>`);
+    }
+
+    // ── 탭 ──
+    document.querySelectorAll(".tab").forEach(t=>{ t.onclick=()=>{
+        document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+        t.classList.add("active"); document.getElementById(t.dataset.panel).classList.add("active");
+    };});
+    </script>
+</body>
+
+</html>
